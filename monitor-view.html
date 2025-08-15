@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>映画館モニター</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0c0f14;color:#e8ecf1;}
+header{padding:10px;background:#1a1f2b;color:#fff;text-align:center;}
+.card{background:#0f1522;border-radius:8px;padding:10px;margin:10px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>上映スケジュール</h1>
+</header>
+<div id="movie-list"></div>
+<script>
+function loadMovies(){
+  let d = localStorage.getItem('cinemaData');
+  if(!d) return [];
+  try { return JSON.parse(d);} catch(e){ return []; }
+}
+function renderMovies(){
+  let list = document.getElementById('movie-list');
+  list.innerHTML = '';
+  loadMovies().forEach(m=>{
+    let c = document.createElement('div');
+    c.className = 'card';
+    let tags = Array.isArray(m.tags) ? m.tags.map(t=>'<span>'+t+'</span>').join(' ') : m.tags;
+    c.innerHTML = `<h3>${m.screen||''} - ${m.title||''}</h3>
+      <div>${tags||''}</div>
+      <div>${m.start||''}〜${m.end||''}</div>
+      <div>${m.status||''}</div>`;
+    list.appendChild(c);
+  });
+}
+renderMovies();
+setInterval(renderMovies, 5000);
+</script>
+</body>
+</html>

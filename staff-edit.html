@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>映画館 編集版（カード編集・スマホ対応）</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0c0f14;color:#e8ecf1;}
+header{padding:10px;background:#1a1f2b;color:#fff;}
+button{margin:5px;padding:5px 10px;border:none;border-radius:4px;cursor:pointer;}
+.add-btn{background:#2a8fbd;color:#fff;}
+.save-btn{background:#28a745;color:#fff;}
+.card{background:#0f1522;border-radius:8px;padding:10px;margin:10px;}
+.card input{width:100%;margin:4px 0;padding:4px;border-radius:4px;border:1px solid #555;background:#1c2333;color:#fff;}
+.tag-input{font-size:0.9em;}
+.del-btn{background:#c82333;color:#fff;float:right;}
+</style>
+</head>
+<body>
+<header>
+  <h1>上映スケジュール編集</h1>
+  <button class="add-btn" id="add">＋追加</button>
+  <button class="save-btn" id="save">💾 保存</button>
+</header>
+<div id="edit-list"></div>
+<hr>
+<h2 style="padding:0 10px;">プレビュー</h2>
+<div id="movie-list"></div>
+
+<script>
+function loadMovies(){
+  let d = localStorage.getItem('cinemaData');
+  if(!d) return [];
+  try { return JSON.parse(d);} catch(e){ return []; }
+}
+function saveMovies(movies){
+  localStorage.setItem('cinemaData', JSON.stringify(movies));
+}
+function renderForm(){
+  let movies = loadMovies();
+  let el = document.getElementById('edit-list');
+  el.innerHTML = '';
+  movies.forEach((m,i)=>{
+    el.innerHTML += `<div class="card">
+      <button type="button" class="del-btn" onclick="delMovie(${i})">削除</button>
+      <label>スクリーン:<input value="${m.screen||''}" data-i="${i}" data-k="screen"></label>
+      <label>タイトル:<input value="${m.title||''}" data-i="${i}" data-k="title"></label>
+      <label>タグ(,区切り):<input class="tag-input" value="${(m.tags||[]).join(',')}" data-i="${i}" data-k="tags"></label>
+      <label>開始:<input value="${m.start||''}" data-i="${i}" data-k="start"></label>
+      <label>終了:<input value="${m.end||''}" data-i="${i}" data-k="end"></label>
+      <label>ステータス:<input value="${m.status||''}" data-i="${i}" data-k="status"></label>
+    </div>`;
+  });
+}
+function delMovie(i){
+  let movies = loadMovies();
+  movies.splice(i,1);
+  saveMovies(movies);
+  renderForm();
+  renderMovies();
+}
+function renderMovies(){
+  let list = document.getElementById('movie-list');
+  list.innerHTML = '';
+  loadMovies().forEach(m=>{
+    let c = document.createElement('div');
+    c.className = 'card';
+    let tags = Array.isArray(m.tags) ? m.tags.map(t=>'<span>'+t+'</span>').join(' ') : m.tags;
+    c.innerHTML = `<h3>${m.screen||''} - ${m.title||''}</h3>
+      <div>${tags||''}</div>
+      <div>${m.start||''}〜${m.end||''}</div>
+      <div>${m.status||''}</div>`;
+    list.appendChild(c);
+  });
+}
+
+// Attach event listeners after HTML is fully parsed
+renderForm();
+renderMovies();
+
+document.getElementById('add').onclick = function(){
+  let m = loadMovies();
+  m.push({screen:'',title:'',tags:[],start:'',end:'',status:''});
+  saveMovies(m);
+  renderForm();
+};
+
+document.getElementById('save').onclick = function(){
+  let m = loadMovies();
+  document.querySelectorAll('#edit-list input').forEach(inp=>{
+    let idx = +inp.dataset.i;
+    let key = inp.dataset.k;
+    let val = inp.value;
+    if(key === 'tags'){
+      val = val.split(',').map(s=>s.trim()).filter(s=>s);
+    }
+    m[idx][key] = val;
+  });
+  saveMovies(m);
+  renderMovies();
+};
+</script>
+</body>
+</html>
